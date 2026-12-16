@@ -1,0 +1,1551 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Search, Home, LayoutGrid, Heart, Settings, LogOut, Sparkles,
+  QrCode, ShieldCheck, X, Send, History, ChevronRight, ChevronLeft,
+  UserCheck, Crown, User, Upload, Scale, Lock
+} from 'lucide-react';
+
+// ============================================================================
+// 1. COMPACT 8-LANGUAGE DICTIONARY (WITH AUTOMATIC ENGLISH FALLBACK)
+// ============================================================================
+const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'am', name: 'አማርኛ' },
+  { code: 'om', name: 'Afaan Oromoo' },
+  { code: 'ti', name: 'ትግርኛ' },
+  { code: 'aa', name: 'Qafaraf' },
+  { code: 'sgw', name: 'ሰባት ቤት ጉራጊኛ' },
+  { code: 'wal', name: 'Wolayttatto' },
+  { code: 'sid', name: 'Sidaamu Afoo' }
+];
+
+const TEXT = {
+  en: {
+    appTitle: 'The Ibex Lib',
+    subtitle: '5 Connected Physical Libraries',
+    search: 'Search 3,050+ books by title, author, or branch...',
+    home: 'Home',
+    categories: 'Catalogue (3,050+)',
+    me: 'Me',
+    account: 'Account',
+    bookshelf: 'My Bookshelf',
+    loans: 'Loans & Chairs',
+    settings: 'Settings',
+    logout: 'Log out',
+    heroBadge: '5 Libraries • 3,050+ Books • 300+ Chairs Ready',
+    heroTitle: 'Discover 3,050+ Timeless Masterpieces Across 5 Libraries',
+    heroDesc: 'Reserve real-world physical books across our 5 connected libraries. Over 300+ comfortable reading chairs are waiting for you.',
+    readerBtn: 'Reader Sign In / Join →',
+    authorBtn: 'Author Sign Up ✍️',
+    libsTitle: 'Our 5 Connected Libraries & 300+ Reading Chairs',
+    famousTitle: 'Famous Readers & Authors Who Joined The Ibex Lib',
+    popular: 'Popular Real-World Books',
+    reserve: '1-Click Quick Reserve',
+    available: 'Available',
+    onLoan: 'On Loan',
+    signIn: 'Sign In',
+    signUp: 'Create Account',
+    chairTitle: 'Occupy a Library Reading Chair',
+    clubTitle: 'Book Club Event Seat'
+  },
+  am: {
+    appTitle: 'ዘ አይቤክስ ላይብ (The Ibex Lib)',
+    subtitle: 'የተሳሰሩ 5 ዘመናዊ ቤተ-መጻሕፍት',
+    search: 'ከ3,050+ መጻሕፍት ውስጥ በርዕስ ወይም በደራሲ ይፈልጉ...',
+    home: 'መነሻ',
+    categories: 'መጻሕፍት (3,050+)',
+    me: 'እኔ (Me)',
+    account: 'መለያ',
+    bookshelf: 'የእኔ መደርደሪያ',
+    loans: 'ውሰት እና ወንበሮች',
+    settings: 'ቅንብሮች',
+    logout: 'ውጣ',
+    heroBadge: '5 ቤተ-መጻሕፍት • 3,050+ መጻሕፍት • 300+ ወንበሮች',
+    heroTitle: 'ከ3,050 በላይ ታላላቅ መጻሕፍትን በ5 ቤተ-መጻሕፍት ያግኙ',
+    heroDesc: 'በ5 ቅርንጫፎቻችን የሚገኙ ከ3,050 በላይ መጻሕፍትን ይያዙ። ከ300 በላይ የንባብ ወንበሮች ይጠብቁዎታል።',
+    readerBtn: 'የአንባቢ መግቢያ / ምዝገባ →',
+    authorBtn: 'የደራሲያን ምዝገባ ✍️',
+    libsTitle: '5 የተሳሰሩ ቤተ-መጻሕፍት እና 300+ የንባብ ወንበሮች',
+    famousTitle: 'ዘ አይቤክስ ላይብን የተቀላቀሉ ታዋቂ ሰዎች እና ደራሲያን',
+    popular: 'ታዋቂ መጻሕፍት',
+    reserve: 'በፍጥነት ይያዙ',
+    available: 'ይገኛል',
+    onLoan: 'በውሰት ላይ',
+    signIn: 'ግባ',
+    signUp: 'መለያ ፍጠር',
+    chairTitle: 'የንባብ ወንበር ይያዙ (5 ብር)',
+    clubTitle: 'የመጽሐፍ ክለብ ወንበር'
+  },
+  om: {
+    appTitle: 'The Ibex Lib',
+    subtitle: 'Mana Kitaabaa 5 Walitti Hidhaman',
+    search: 'Kitaabota 3,050+ keessaa barbaadi...',
+    home: 'Mana',
+    categories: 'Kitaabota (3,050+)',
+    me: 'Ana (Me)',
+    account: 'Herrega',
+    bookshelf: 'Kuusaa Koo',
+    loans: 'Ergisa & Teessoo',
+    settings: 'Qindaa’ina',
+    logout: 'Ba’i',
+    heroBadge: 'Mana Kitaabaa 5 • Kitaabota 3,050+ • Teessoo 300+',
+    heroTitle: 'Kitaabota 3,050+ Mana Kitaabaa 5 Keessatti Argadhu',
+    heroDesc: 'Mana kitaabaa 5 keessaa kitaaba 3,050+ qabadhu. Teessoo dubbisaa 300+ si eeggatu.',
+    readerBtn: 'Seensa Dubbisaa / Galmaa’i →',
+    authorBtn: 'Galmee Barreessitootaa ✍️',
+    libsTitle: 'Mana Kitaabaa 5 fi Teessoo Dubbisaa 300+',
+    famousTitle: 'Namoota Bebbeekamoo The Ibex Libitti Makaman',
+    popular: 'Kitaabota Jaallatamoo',
+    reserve: 'Saffisaan Qabadhu',
+    available: 'Ni Argama',
+    onLoan: 'Ergifameera',
+    signIn: 'Seeni',
+    signUp: 'Herrega Uumi',
+    chairTitle: 'Teessoo Dubbisaa Qabadhu (5 ETB)',
+    clubTitle: 'Teessoo Garee Kitaabaa'
+  },
+  ti: {
+    appTitle: 'ዘ አይቤክስ ላይብ (The Ibex Lib)',
+    subtitle: 'ዝተኣሳሰሩ 5 ኣብያተ-መጻሕፍቲ',
+    search: 'ካብ 3,050+ መጻሕፍቲ ድለዩ...',
+    home: 'መበገሲ',
+    categories: 'መጻሕፍቲ (3,050+)',
+    me: 'ኣነ (Me)',
+    account: 'ሕሳብ',
+    bookshelf: 'መደርደሪይ',
+    loans: 'ልቓሕን መናብርን',
+    settings: 'ቅጥዕታት',
+    logout: 'ውጻእ',
+    heroBadge: '5 ኣብያተ-መጻሕፍቲ • 3,050+ መጻሕፍቲ • 300+ መናብር',
+    heroTitle: 'ልዕሊ 3,050 ዓበይቲ መጻሕፍቲ ኣብ 5 ኣብያተ-መጻሕፍቲ ርኸቡ',
+    heroDesc: 'ኣብ 5 ጨናፍርና ዝርከቡ ልዕሊ 3,050 መጻሕፍቲ ሓዙ። ልዕሊ 300 መናብር ይጽበዩኹም።',
+    readerBtn: 'መእተዊ ኣንባቢ / ምዝገባ →',
+    authorBtn: 'ምዝገባ ደረስቲ ✍️',
+    libsTitle: '5 ዝተኣሳሰሩ ኣብያተ-መጻሕፍትን 300+ መናብርን',
+    famousTitle: 'ዘ አይቤክስ ላይብ ዝተጸንበሩ ፍሉጣት ሰባትን ደረስትን',
+    popular: 'ፍሉጣት መጻሕፍቲ',
+    reserve: 'ብቅልጡፍ ሓዙ',
+    available: 'ይርከብ',
+    onLoan: 'ተለቂሑ',
+    signIn: 'እቶ',
+    signUp: 'ሕሳብ ክፈት',
+    chairTitle: 'መንበር ንባብ ሓዙ (5 ብር)',
+    clubTitle: 'መንበር ክለብ መጻሕፍቲ'
+  },
+  aa: { appTitle: 'The Ibex Lib', home: 'Qimbisso', categories: 'Kitaabitte (3,050+)', reserve: 'Sissikuk Ibbix', chairTitle: 'Korsi Ibbix (5 Birri)' },
+  sgw: { appTitle: 'ዘ አይቤክስ ላይብ', home: 'መነሻ', categories: 'መጽሐፍት (3,050+)', reserve: 'በፍጥነት ያዝ', chairTitle: 'የንባብ ወንበር ያዝ (5 ብር)' },
+  wal: { appTitle: 'The Ibex Lib', home: 'Doomettaa', categories: 'Maxaafata (3,050+)', reserve: 'Eesuwan Oyqqa', chairTitle: 'Nabbabiyo Oydiyaa Oyqqa (5 Birra)' },
+  sid: { appTitle: 'The Ibex Lib', home: 'Umo', categories: 'Maxaaffa (3,050+)', reserve: 'Rakkanni Amadi', chairTitle: 'Nabbabbanno Barcuma Amadi (5 Birra)' }
+};
+
+// ============================================================================
+// 2. DATA: 5 LIBRARIES (320 CHAIRS), AUTHORS & 3,050 BOOKS
+// ============================================================================
+const BRANCHES = [
+  { id: 'BR-01', name: 'Addis Ababa Central National Library', district: 'Arada / Piassa', hours: '7:30 AM – 9:30 PM (14h)', chairs: 95, club: 'Fikir Eske Mekabir Circle • Sat 2:00 PM' },
+  { id: 'BR-02', name: 'Bole Medhanialem Innovation Library', district: 'Bole, Addis Ababa', hours: '8:00 AM – 10:00 PM (14h)', chairs: 75, club: 'Atomic Habits Mastermind • Sun 3:00 PM' },
+  { id: 'BR-03', name: 'Adama Gadaa Heritage Library', district: 'Adama City Center', hours: '8:00 AM – 8:30 PM (12.5h)', chairs: 55, club: 'Oromummaa History Forum • Sat 4:00 PM' },
+  { id: 'BR-04', name: 'Hawassa Lakeside Sidama Library', district: 'Hawassa Lakefront', hours: '8:00 AM – 9:00 PM (13h)', chairs: 50, club: 'Sapiens Science Club • Sun 2:30 PM' },
+  { id: 'BR-05', name: 'Bahir Dar Blue Nile Cultural Library', district: 'Bahir Dar Boulevard', hours: '8:00 AM – 8:00 PM (12h)', chairs: 45, club: 'The Alchemist Readers • Sat 3:30 PM' }
+];
+
+const AUTHORS = [
+  { id: 'haddis', name: 'Haddis Alemayehu', title: 'Author of Fikir Eske Mekabir', branch: 'Addis Ababa Central', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Haddis_Alemayehu.jpg/440px-Haddis_Alemayehu.jpg', quote: '“Connecting 5 physical libraries brings timeless stories to every reader.”' },
+  { id: 'james', name: 'James Clear', title: 'Author of Atomic Habits', branch: 'Bole Medhanialem', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/James_Clear_2019.jpg/440px-James_Clear_2019.jpg', quote: '“Small daily reading habits compound into extraordinary wisdom.”' },
+  { id: 'chinua', name: 'Chinua Achebe', title: 'Author of Things Fall Apart', branch: 'Bahir Dar Library', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Chinua_Achebe_-_Buffalo_25Sep2008_crop.jpg/440px-Chinua_Achebe_-_Buffalo_25Sep2008_crop.jpg', quote: '“Libraries preserve our shared memory for the next generation.”' },
+  { id: 'yuval', name: 'Yuval Noah Harari', title: 'Author of Sapiens', branch: 'Hawassa Lakeside', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Yuval_Noah_Harari_cropped.jpg/440px-Yuval_Noah_Harari_cropped.jpg', quote: '“An 8-language library network is the best home for lifelong curiosity.”' },
+  { id: 'asafa', name: 'Prof. Asafa Jalata', title: 'Author of Oromummaa', branch: 'Adama Gadaa Library', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Asafa_Jalata.jpg/440px-Asafa_Jalata.jpg', quote: '“Accessible knowledge across Ethiopian languages unites communities.”' },
+  { id: 'paulo', name: 'Paulo Coelho', title: 'Author of The Alchemist', branch: 'Bole Medhanialem', photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Paulo_Coelho_nrkbeta.jpg/440px-Paulo_Coelho_nrkbeta.jpg', quote: '“When a reader desires knowledge, The Ibex Lib connects them to the right book.”' }
+];
+
+const CATEGORIES = ['All', 'Literature', 'Personal Development', 'History & Culture', 'Science & Tech', 'Law & Politics'];
+
+const CORE_BOOKS = [
+  { id: 'BOOK-0001', title: 'Fikir Eske Mekabir (Love unto Crypt)', amTitle: 'ፍቅር እስከ መቃብር', author: 'Haddis Alemayehu', year: 1968, category: 'Literature', publisher: 'Berhanena Selam Press', style: 'from-[#4a0e17] to-[#7f1d1d] text-amber-300', emblem: '🕊️', desc: 'Haddis Alemayehu’s immortal Ethiopian novel chronicling Bezabih and Seblewongel.' },
+  { id: 'BOOK-0002', title: 'Atomic Habits', amTitle: 'አቶሚክ ሃቢትስ', author: 'James Clear', year: 2018, category: 'Personal Development', publisher: 'Penguin Random House', style: 'from-slate-800 to-slate-950 text-amber-300', emblem: '⚛️', desc: 'Proven framework for building good habits and breaking bad ones every day.' },
+  { id: 'BOOK-0003', title: 'Things Fall Apart', amTitle: 'ነገሮች ሲፈራርሱ', author: 'Chinua Achebe', year: 1958, category: 'Literature', publisher: 'Heinemann Classics', style: 'from-[#9a3412] to-[#431407] text-yellow-200', emblem: '🥁', desc: 'Landmark African novel telling the story of Okonkwo and Igbo society.' },
+  { id: 'BOOK-0004', title: 'Oromummaa: Culture & History', amTitle: 'ኦሮሙማ፡ ባህል እና ታሪክ', author: 'Asafa Jalata', year: 2019, category: 'History & Culture', publisher: 'Red Sea Press', style: 'from-[#064e3b] to-[#022c22] text-yellow-300', emblem: '🌳', desc: 'Comprehensive study of the Gadaa democratic system, Oromo culture, and heritage.' },
+  { id: 'BOOK-0005', title: 'Sapiens: A Brief History of Humankind', amTitle: 'ሳፒየንስ፡ የሰው ልጅ ታሪክ', author: 'Yuval Noah Harari', year: 2015, category: 'History & Culture', publisher: 'Vintage Books', style: 'from-amber-600 to-red-900 text-yellow-100', emblem: '🧬', desc: 'How Homo sapiens evolved from foraging bands to the modern digital age.' },
+  { id: 'BOOK-0006', title: 'The Alchemist', amTitle: 'አልኬሚስቱ', author: 'Paulo Coelho', year: 1988, category: 'Literature', publisher: 'HarperOne', style: 'from-[#b45309] to-[#78350f] text-yellow-100', emblem: '☀️', desc: 'Santiago’s inspiring journey across the desert in search of his Personal Legend.' }
+];
+
+const SUBJECT_POOL = [
+  'The Aksumite Chronicles', 'Simien Mountain Ecology', 'Constitutional Law of Ethiopia',
+  'Modern Software Engineering', 'African Economic Renaissance', 'Clinical Medicine Handbook',
+  'Sidama & Wolayita Oral Poetry', 'Afar & Red Sea Trade History', 'Gurage Craft & Enterprise',
+  'Tigray Rock-Hewn Heritage', 'Clean Architecture & Algorithms', 'Blue Nile Hydrology'
+];
+
+// Build 3,050 physical books cleanly
+const ALL_BOOKS = [
+  ...CORE_BOOKS.map((b, i) => ({
+    ...b,
+    copies: [
+      { copyId: `COPY-000${i + 1}-A`, branchId: 'BR-01', status: 'available' },
+      { copyId: `COPY-000${i + 1}-B`, branchId: BRANCHES[(i + 1) % 5].id, status: 'available' }
+    ]
+  })),
+  ...Array.from({ length: 3044 }, (_, i) => {
+    const num = i + 7;
+    const base = CORE_BOOKS[i % CORE_BOOKS.length];
+    const subject = SUBJECT_POOL[i % SUBJECT_POOL.length];
+    const vol = Math.floor(i / SUBJECT_POOL.length) + 1;
+    const cat = CATEGORIES[(i % (CATEGORIES.length - 1)) + 1];
+    return {
+      id: `BOOK-${String(num).padStart(4, '0')}`,
+      title: `${subject} (Vol. ${vol})`,
+      amTitle: `${subject} — እትም ${vol}`,
+      author: AUTHORS[i % AUTHORS.length].name,
+      year: 1998 + (i % 28),
+      category: cat,
+      publisher: 'The Ibex Lib Academic Press',
+      style: base.style,
+      emblem: base.emblem,
+      desc: `Physical library edition #${num} in ${cat}, available across The Ibex Lib branches.`,
+      copies: [
+        { copyId: `COPY-${String(num).padStart(4, '0')}-A`, branchId: BRANCHES[i % 5].id, status: 'available' },
+        { copyId: `COPY-${String(num).padStart(4, '0')}-B`, branchId: BRANCHES[(i + 2) % 5].id, status: i % 4 === 0 ? 'on_loan' : 'available' }
+      ]
+    };
+  })
+];
+
+// ============================================================================
+// 3. REUSABLE UI COMPONENTS (WALIA LOGO, BOOK COVER, PULL LAMP, AUTHOR AVATAR)
+// ============================================================================
+const WaliaLogo = ({ size = 'md' }) => {
+  const dim = size === 'sm' ? 'w-11 h-11' : 'w-14 h-14';
+  return (
+    <div className={`${dim} rounded-2xl bg-gradient-to-br from-[#0C4137] to-[#06D6A0] p-1.5 shadow-lg border border-[#06D6A0]/50 flex items-center justify-center shrink-0`}>
+      <svg viewBox="0 0 80 80" className="w-full h-full">
+        <path d="M22 36 C25 30, 44 30, 52 35 C55 38, 53 46, 47 48 L27 48 Z" fill="#06D6A0" stroke="#E6FBF6" strokeWidth="1.4" />
+        <path d="M50 33 L62 28 L66 33 L61 37 L52 38 Z" fill="#06D6A0" stroke="#E6FBF6" strokeWidth="1.4" />
+        <path d="M54 29 C49 16, 35 12, 27 18 C34 16, 44 19, 50 30" fill="none" stroke="#E6FBF6" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M29 46 L26 60 M48 46 L53 60" stroke="#E6FBF6" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+};
+
+const BookCover = ({ book, availCount, compact = false }) => (
+  <div className={`relative aspect-[3/4] rounded-r-2xl rounded-l-md bg-gradient-to-br ${book.style} p-3.5 flex flex-col justify-between shadow-md group-hover:shadow-xl group-hover:-translate-y-1 transition-all overflow-hidden border border-white/15`}>
+    <div className="flex items-center justify-between gap-1">
+      <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-black/35 text-yellow-300">
+        {book.id}
+      </span>
+      {!compact && (
+        <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${availCount > 0 ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-[#0C4137]'}`}>
+          {availCount > 0 ? `${availCount} Avail` : 'On Loan'}
+        </span>
+      )}
+    </div>
+    <div className="my-auto text-center space-y-1">
+      <div className="text-2xl">{book.emblem}</div>
+      <h4 className={`font-serif font-extrabold leading-snug ${compact ? 'text-xs line-clamp-2' : 'text-sm line-clamp-3'}`}>
+        {book.title}
+      </h4>
+      <p className="text-[10px] font-bold uppercase text-white/80">{book.author}</p>
+    </div>
+    <div className="pt-1 border-t border-white/15 flex justify-between text-[9px] text-white/70">
+      <span className="truncate max-w-[72%]">{book.publisher}</span>
+      <span>{book.year}</span>
+    </div>
+  </div>
+);
+
+const HangingLamp = ({ isNight, onToggle }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    title="Pull Lamp Cord to Switch Day / Night Mode"
+    className="flex flex-col items-center select-none group cursor-pointer focus:outline-none"
+  >
+    <div className="w-1 h-4 bg-slate-600 rounded-full" />
+    <div className={`w-14 h-8 rounded-t-full border-2 flex items-end justify-center transition-all ${!isNight ? 'bg-yellow-400 border-amber-500 shadow-lg shadow-yellow-300/60' : 'bg-[#0C4137] border-[#06D6A0]'}`}>
+      <div className={`w-4 h-2.5 rounded-b-full ${!isNight ? 'bg-white shadow-[0_4px_18px_5px_rgba(250,204,21,0.95)]' : 'bg-slate-600'}`} />
+    </div>
+    <div className="w-0.5 h-4 bg-amber-500 group-hover:h-6 transition-all" />
+    <div className={`w-3 h-3 rounded-full border ${!isNight ? 'bg-yellow-300 border-amber-600' : 'bg-[#06D6A0] border-white'}`} />
+    <span className={`mt-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${!isNight ? 'bg-yellow-300 text-[#0C4137]' : 'bg-[#0C4137] text-[#06D6A0]'}`}>
+      {!isNight ? '💡 Day' : '🌙 Night'}
+    </span>
+  </button>
+);
+
+const AuthorAvatar = ({ author }) => {
+  const [err, setErr] = useState(false);
+  return (
+    <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-[#06D6A0] bg-[#0C4137] text-white font-extrabold flex items-center justify-center shrink-0">
+      {!err ? (
+        <img src={author.photo} alt={author.name} onError={() => setErr(true)} className="w-full h-full object-cover object-top" />
+      ) : (
+        <span>{author.name.slice(0, 2).toUpperCase()}</span>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// 4. MAIN APPLICATION
+// ============================================================================
+export default function App() {
+  const [lang, setLang] = useState('en');
+  const [isNight, setIsNight] = useState(false);
+  const [screen, setScreen] = useState('landing'); // 'landing' | 'auth' | 'policy' | 'app'
+  const [authRole, setAuthRole] = useState('reader');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [authStep, setAuthStep] = useState('form');
+  const [otp, setOtp] = useState(['', '', '', '']);
+  const [agreedPolicy, setAgreedPolicy] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  // User Profile (Default: Dimetros Hailnek)
+  const [user, setUser] = useState({
+    name: 'Dimetros Hailnek',
+    email: 'dimetros.hailnek@ibexlib.et',
+    profession: 'Lawyer',
+    bonusDays: 4,
+    maxDays: 13,
+    nationalIdFile: null,
+    isPremium: false
+  });
+
+  // Dashboard State
+  const [activeTab, setActiveTab] = useState('home');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBranch, setSelectedBranch] = useState('ALL');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [page, setPage] = useState(1);
+
+  const [books, setBooks] = useState(ALL_BOOKS);
+  const [selectedBook, setSelectedBook] = useState(null);
+  const [idModalBook, setIdModalBook] = useState(null);
+  const [reservations, setReservations] = useState([
+    { id: 'RES-901', title: 'Atomic Habits', copyId: 'COPY-0002-A', branch: 'Addis Ababa Central National Library', pickup: 'Tomorrow, Dec 5 • 10:00 AM – 4:30 PM' }
+  ]);
+  const [chairBookings, setChairBookings] = useState([]);
+  const [shelf, setShelf] = useState({ 'BOOK-0001': 'Reading', 'BOOK-0002': 'Favorites' });
+  const [notes, setNotes] = useState({});
+
+  // Chair & Event Booking Inputs
+  const [chairBranch, setChairBranch] = useState(BRANCHES[0].id);
+  const [chairDate, setChairDate] = useState('2026-12-06');
+  const [chairSlot, setChairSlot] = useState('09:00 AM – 1:00 PM');
+  const [clubBranch, setClubBranch] = useState(BRANCHES[1].id);
+
+  // Payment Modals ('red' for chairs/club, 'premium' for membership)
+  const [paymentModal, setPaymentModal] = useState(null);
+  const [cardHolder, setCardHolder] = useState('DIMETROS HAILNEK');
+  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
+  const [cardExpiry, setCardExpiry] = useState('09/29');
+  const [cardCvc, setCardCvc] = useState('842');
+
+  // Notifications & AI Drawer
+  const [showNotifs, setShowNotifs] = useState(false);
+  const [notifications, setNotifications] = useState([
+    { id: 1, title: '🏛️ National Library Reading Event', msg: 'Ethiopian Literature Symposium this Saturday at 2:00 PM.' },
+    { id: 2, title: '📚 Book Club Invitation', msg: 'Occupy a Book Club seat at any of our 5 connected libraries!' },
+    { id: 3, title: '⏰ Return Reminder', msg: 'Please return borrowed books on time to keep your 13-day privilege.' }
+  ]);
+  const [showAi, setShowAi] = useState(false);
+  const [aiInput, setAiInput] = useState('');
+  const [aiChat, setAiChat] = useState([
+    { role: 'ai', text: 'Selam Dimetros! Ask me anything across 3,050+ books in 8 languages, or book a 5 ETB reading chair.' }
+  ]);
+  const [toast, setToast] = useState('');
+
+  // Auto-advance Famous Authors slider on Landing Page
+  useEffect(() => {
+    const timer = setInterval(() => setSlideIdx((p) => (p + 1) % AUTHORS.length), 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Clean translation helper with English fallback
+  const t = (key) => TEXT[lang]?.[key] || TEXT.en[key] || key;
+  const bookTitle = (b) => (lang === 'am' || lang === 'ti' || lang === 'sgw' ? b.amTitle : b.title);
+
+  const openPageSection = (sectionId) => {
+    setActiveTab(sectionId);
+    setScreen('app');
+  };
+
+  // Reusable Top Navigation Bar (Home, About, Service, Contact, Login)
+  const TopNavBar = ({ compact = false }) => (
+    <div className={`w-full flex flex-wrap items-center justify-between gap-3 ${compact ? 'px-6 sm:px-8 py-3 bg-[#E6FBF6] text-[#0C4137] border-b border-[#0C4137]/15' : 'px-6 sm:px-10 py-3 bg-[#092922]/90 border-b border-[#06D6A0]/20 text-xs'}`}>
+      <span className="text-xs font-extrabold uppercase tracking-wider opacity-85">
+        The Ibex Lib • 5 Branches • 3,050+ Books
+      </span>
+      <nav aria-label="Primary Page Navigation" className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => openPageSection('home')}
+          className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition ${
+            screen === 'app' && activeTab === 'home'
+              ? 'bg-[#06D6A0] text-[#0C4137]'
+              : 'bg-[#0C4137] text-[#E6FBF6] hover:bg-[#06D6A0] hover:text-[#0C4137]'
+          }`}
+        >
+          🏠 {t('home')}
+        </button>
+        <button
+          type="button"
+          onClick={() => openPageSection('about')}
+          className={`px-4 py-1.5 rounded-full text-xs font-extrabold border transition ${
+            screen === 'app' && activeTab === 'about'
+              ? 'bg-[#06D6A0] text-[#0C4137] border-[#06D6A0]'
+              : 'bg-white/10 hover:bg-[#06D6A0] hover:text-[#0C4137] border-[#06D6A0]/35'
+          }`}
+        >
+          ℹ️ About
+        </button>
+        <button
+          type="button"
+          onClick={() => openPageSection('service')}
+          className={`px-4 py-1.5 rounded-full text-xs font-extrabold border transition ${
+            screen === 'app' && activeTab === 'service'
+              ? 'bg-[#06D6A0] text-[#0C4137] border-[#06D6A0]'
+              : 'bg-white/10 hover:bg-[#06D6A0] hover:text-[#0C4137] border-[#06D6A0]/35'
+          }`}
+        >
+          🛠️ Service
+        </button>
+        <button
+          type="button"
+          onClick={() => openPageSection('contact')}
+          className={`px-4 py-1.5 rounded-full text-xs font-extrabold border transition ${
+            screen === 'app' && activeTab === 'contact'
+              ? 'bg-[#06D6A0] text-[#0C4137] border-[#06D6A0]'
+              : 'bg-white/10 hover:bg-[#06D6A0] hover:text-[#0C4137] border-[#06D6A0]/35'
+          }`}
+        >
+          📞 Contact
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAuthRole('reader'); setIsSignUp(false); setAuthStep('form'); setScreen('auth'); }}
+          className="px-4 py-1.5 rounded-full text-xs font-extrabold bg-yellow-400 hover:bg-yellow-300 text-[#0C4137] transition"
+        >
+          🔐 Login
+        </button>
+      </nav>
+    </div>
+  );
+
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 4000);
+  };
+
+  // Upload National ID handler
+  const handleIdUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUser((prev) => ({ ...prev, nationalIdFile: file.name }));
+    notify(`✅ National ID "${file.name}" connected!`);
+    if (idModalBook) {
+      const pending = idModalBook;
+      setIdModalBook(null);
+      reserveBook(pending);
+    }
+  };
+
+  // 1-Click Book Reservation with National ID Gate + Customer Service Pickup Alert
+  const reserveBook = (book) => {
+    if (!user.nationalIdFile) {
+      setIdModalBook(book);
+      notify('⚠️ Please upload your National ID file before borrowing.');
+      return;
+    }
+    const copy = book.copies.find((c) => c.status === 'available' && (selectedBranch === 'ALL' || c.branchId === selectedBranch))
+      || book.copies.find((c) => c.status === 'available');
+    if (!copy) {
+      notify('All copies are currently on loan.');
+      return;
+    }
+    const branch = BRANCHES.find((b) => b.id === copy.branchId);
+    const pickup = 'Tomorrow, Dec 5 • 10:00 AM – 4:30 PM';
+
+    setBooks((prev) =>
+      prev.map((b) =>
+        b.id === book.id
+          ? { ...b, copies: b.copies.map((c) => (c.copyId === copy.copyId ? { ...c, status: 'reserved' } : c)) }
+          : b
+      )
+    );
+    setReservations((prev) => [
+      { id: `RES-${Math.floor(100 + Math.random() * 900)}`, title: bookTitle(book), copyId: copy.copyId, branch: branch.name, pickup },
+      ...prev
+    ]);
+    setNotifications((prev) => [
+      { id: Date.now(), title: `🛎️ Pickup Ready (${copy.copyId})`, msg: `Collect "${bookTitle(book)}" at ${branch.name} (${pickup}).` },
+      ...prev
+    ]);
+    setSelectedBook(null);
+    notify(`🛎️ Reserved "${bookTitle(book)}"! Come to ${branch.name} (${pickup}).`);
+  };
+
+  // Complete Payment (Red for Chairs/Club, Emerald/Gold for Premium)
+  const completePayment = (e) => {
+    e.preventDefault();
+    if (!paymentModal) return;
+    if (paymentModal.type === 'red') {
+      const booking = { id: `SEAT-${Math.floor(1000 + Math.random() * 9000)}`, ...paymentModal };
+      setChairBookings((prev) => [booking, ...prev]);
+      setNotifications((prev) => [
+        { id: Date.now(), title: `🪑 Seat Confirmed: ${booking.seat}`, msg: `${booking.title} at ${booking.branch} (${booking.when}).` },
+        ...prev
+      ]);
+      notify(`✅ Paid ${booking.price}! Seat ${booking.seat} confirmed.`);
+    } else {
+      setUser((prev) => ({ ...prev, isPremium: true, maxDays: 17 }));
+      notify(`👑 Premium (${paymentModal.price}) activated! Enjoy 17-day loans.`);
+    }
+    setPaymentModal(null);
+  };
+
+  // ==========================================================================
+  // SCREEN 1: LANDING PAGE
+  // ==========================================================================
+  if (screen === 'landing') {
+    const visibleAuthors = [0, 1, 2].map((offset) => AUTHORS[(slideIdx + offset) % AUTHORS.length]);
+    return (
+      <div className="min-h-screen bg-[#071f1a] text-[#E6FBF6] font-sans text-base leading-relaxed">
+        {/* Header */}
+        <header className="sticky top-0 z-40 bg-[#071f1a]/95 backdrop-blur border-b border-[#06D6A0]/20 px-6 sm:px-10 py-4">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <WaliaLogo size="sm" />
+              <div>
+                <h1 className="font-extrabold text-xl text-white">{t('appTitle')}</h1>
+                <p className="text-xs text-[#06D6A0]">{t('subtitle')}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="px-3.5 py-2 rounded-full bg-[#0C4137] border border-[#06D6A0]/40 text-xs font-extrabold text-yellow-300"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} className="bg-[#0C4137] text-white">
+                    🌐 {l.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={() => { setAuthRole('author'); setIsSignUp(true); setScreen('auth'); }}
+                className="px-4 py-2 rounded-full bg-[#0C4137] border border-[#06D6A0]/40 text-xs font-bold hover:bg-[#06D6A0] hover:text-[#0C4137] transition"
+              >
+                {t('authorBtn')}
+              </button>
+              <button
+                onClick={() => { setAuthRole('reader'); setIsSignUp(false); setScreen('auth'); }}
+                className="px-5 py-2 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold hover:bg-yellow-300 transition"
+              >
+                {t('readerBtn')}
+              </button>
+            </div>
+          </div>
+        </header>
+        <TopNavBar />
+
+        {/* Hero */}
+        <section className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#06D6A0]/15 border border-[#06D6A0]/40 text-[#06D6A0] text-xs font-extrabold uppercase">
+              <Sparkles className="w-4 h-4 text-yellow-300" /> {t('heroBadge')}
+            </span>
+            <h2 className="text-4xl sm:text-5xl font-serif font-extrabold text-white leading-tight">
+              {t('heroTitle')}
+            </h2>
+            <p className="text-lg text-[#E6FBF6]/90 max-w-[65ch]">{t('heroDesc')}</p>
+            <div className="flex flex-wrap gap-3 text-xs font-extrabold">
+              <span className="px-4 py-2 rounded-full bg-white/10 text-yellow-300">📚 3,050+ Physical Books</span>
+              <span className="px-4 py-2 rounded-full bg-white/10 text-[#06D6A0]">🏛️ 5 Connected Libraries</span>
+              <span className="px-4 py-2 rounded-full bg-white/10 text-white">🪑 320 Chairs Waiting For You</span>
+            </div>
+            <div className="flex flex-wrap gap-4 pt-2">
+              <button
+                onClick={() => { setAuthRole('reader'); setIsSignUp(false); setScreen('auth'); }}
+                className="px-7 py-4 rounded-full bg-yellow-400 text-[#0C4137] font-extrabold text-sm shadow-xl hover:bg-yellow-300 transition"
+              >
+                {t('readerBtn')}
+              </button>
+              <button
+                onClick={() => { setAuthRole('author'); setIsSignUp(true); setScreen('auth'); }}
+                className="px-6 py-4 rounded-full bg-white/10 border border-[#06D6A0]/40 text-white font-bold text-sm hover:bg-white/15 transition"
+              >
+                {t('authorBtn')}
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 flex justify-center items-center">
+            <div className="w-36 -rotate-12 -mr-5"><BookCover book={books[1]} availCount={2} compact /></div>
+            <div className="w-48 z-10 shadow-2xl"><BookCover book={books[0]} availCount={2} /></div>
+            <div className="w-36 rotate-12 -ml-5"><BookCover book={books[5]} availCount={2} compact /></div>
+          </div>
+        </section>
+
+        {/* 5 Libraries + Opening Hours + 300+ Chairs */}
+        <section className="bg-[#092922] py-16 sm:py-20 px-6 sm:px-10 lg:px-12 border-y border-[#06D6A0]/20">
+          <div className="max-w-7xl mx-auto space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="px-3.5 py-1 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold uppercase">
+                  🪑 300+ Chairs Waiting For You (320 Total)
+                </span>
+                <h3 className="text-3xl font-serif font-extrabold text-white mt-2">{t('libsTitle')}</h3>
+              </div>
+              <button
+                onClick={() => setScreen('auth')}
+                className="px-5 py-3 rounded-full bg-[#06D6A0] text-[#0C4137] text-xs font-extrabold uppercase"
+              >
+                Reserve a Chair (5 ETB) →
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {BRANCHES.map((b, idx) => (
+                <div key={b.id} className="p-5 rounded-3xl bg-[#0C4137] border border-[#06D6A0]/35 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs font-extrabold">
+                      <span className="text-[#06D6A0]">Library #{idx + 1}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-yellow-400 text-[#0C4137]">🪑 {b.chairs} Chairs</span>
+                    </div>
+                    <h4 className="font-extrabold text-white">{b.name}</h4>
+                    <p className="text-xs text-[#E6FBF6]/75">📍 {b.district}</p>
+                  </div>
+                  <div className="pt-3 border-t border-white/10 space-y-2">
+                    <p className="text-xs font-bold text-yellow-300">🕒 {b.hours}</p>
+                    <button onClick={() => setScreen('auth')} className="w-full py-2 rounded-xl bg-white/10 hover:bg-yellow-400 hover:text-[#0C4137] text-xs font-extrabold transition">
+                      Occupy Chair (5 ETB)
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Famous People Joined Slider */}
+        <section className="bg-[#E6FBF6] text-[#0C4137] py-16 sm:py-20 px-6 sm:px-10 lg:px-12">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-2xl sm:text-3xl font-serif font-extrabold">{t('famousTitle')}</h3>
+              <div className="flex gap-2">
+                <button onClick={() => setSlideIdx((p) => (p - 1 + AUTHORS.length) % AUTHORS.length)} className="p-2.5 rounded-full bg-white border"><ChevronLeft className="w-5 h-5" /></button>
+                <button onClick={() => setSlideIdx((p) => (p + 1) % AUTHORS.length)} className="p-2.5 rounded-full bg-white border"><ChevronRight className="w-5 h-5" /></button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {visibleAuthors.map((a) => (
+                <div key={a.id} className="p-6 rounded-3xl bg-white border-2 border-[#06D6A0]/40 shadow-md space-y-3">
+                  <div className="flex items-center gap-3.5">
+                    <AuthorAvatar author={a} />
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-yellow-300 text-[11px] font-extrabold">✓ Joined The Ibex Lib</span>
+                      <h4 className="font-extrabold text-lg mt-1">{a.name}</h4>
+                      <p className="text-xs text-[#059669] font-semibold">{a.title}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm italic text-slate-700 max-w-[60ch]">{a.quote}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Footer with Customer Contact 1763 */}
+        <footer className="bg-[#071f1a] py-12 px-6 sm:px-10 lg:px-12 border-t border-[#06D6A0]/20 text-xs">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-6">
+            <div className="flex items-center gap-3">
+              <WaliaLogo size="sm" />
+              <span className="font-extrabold text-base text-white">{t('appTitle')}</span>
+            </div>
+            <div className="flex flex-wrap gap-6">
+              <span>📞 Customer Short Line: <strong className="text-yellow-300 text-sm">1763</strong></span>
+              <span>✉️ support@ibexlib.et</span>
+            </div>
+            <div className="flex gap-2">
+              {['Facebook', 'Instagram', 'WhatsApp', 'YouTube'].map((s) => (
+                <a key={s} href={`https://${s.toLowerCase()}.com`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-full bg-[#0C4137] border border-[#06D6A0]/30 hover:bg-[#06D6A0] hover:text-[#0C4137] font-bold">
+                  {s}
+                </a>
+              ))}
+            </div>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
+  // ==========================================================================
+  // SCREEN 2: SLIDING-BLADE LOGIN & SIGNUP + OTP
+  // ==========================================================================
+  if (screen === 'auth') {
+    return (
+      <div className="min-h-screen bg-[#071f1a] text-[#E6FBF6] flex flex-col justify-between">
+        <TopNavBar />
+        <div className="max-w-5xl w-full mx-auto px-6 sm:px-10 pt-6 flex flex-wrap items-center justify-between gap-3">
+          <button onClick={() => setScreen('landing')} className="px-4 py-2 rounded-full bg-white/10 text-xs font-bold">← {t('home')}</button>
+          <div className="flex bg-[#0C4137] p-1 rounded-full border border-[#06D6A0]/35">
+            <button onClick={() => setAuthRole('reader')} className={`px-4 py-1.5 rounded-full text-xs font-extrabold ${authRole === 'reader' ? 'bg-[#06D6A0] text-[#0C4137]' : ''}`}>📖 Reader</button>
+            <button onClick={() => { setAuthRole('author'); setIsSignUp(true); }} className={`px-4 py-1.5 rounded-full text-xs font-extrabold ${authRole === 'author' ? 'bg-yellow-400 text-[#0C4137]' : ''}`}>✍️ Author</button>
+          </div>
+        </div>
+
+        <div className="max-w-4xl w-full mx-auto px-6 sm:px-10 my-auto py-8">
+          {authStep === 'form' ? (
+            <div className="relative rounded-[32px] overflow-hidden shadow-2xl border-2 border-[#06D6A0]/40 bg-[#E6FBF6] text-[#0C4137] min-h-[480px] grid grid-cols-1 md:grid-cols-2">
+              {/* Sliding Diagonal Blade Overlay (Desktop) */}
+              <div
+                className={`hidden md:flex flex-col justify-center p-10 text-[#E6FBF6] absolute inset-y-0 left-0 w-1/2 z-20 transition-all duration-700 ease-in-out shadow-2xl ${
+                  isSignUp
+                    ? 'translate-x-full bg-gradient-to-br from-[#0C4137] via-[#0a5c4b] to-yellow-500'
+                    : 'translate-x-0 bg-gradient-to-br from-[#0C4137] to-[#08332b]'
+                }`}
+              >
+                <div
+                  className={`absolute inset-y-0 w-10 bg-yellow-400/90 -skew-x-6 transition-all duration-700 ${
+                    isSignUp ? '-left-4' : '-right-4'
+                  }`}
+                />
+                <div className="relative z-10 space-y-4">
+                  <span className="inline-block px-3.5 py-1 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold uppercase">
+                    {authRole === 'author' ? '✍️ Author Portal' : '🦌 The Ibex Lib'}
+                  </span>
+                  <h2 className="text-3xl font-serif font-extrabold text-white leading-tight">
+                    {isSignUp ? 'Start the first page.' : 'Welcome back.'}
+                  </h2>
+                  <p className="text-sm text-[#E6FBF6]/90 max-w-[42ch]">
+                    One account for all 5 connected libraries, 3,050+ books, and 300+ reading chairs.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    className="px-6 py-3 rounded-full bg-yellow-400 text-[#0C4137] font-extrabold text-xs uppercase shadow-lg hover:bg-yellow-300 transition"
+                  >
+                    {isSignUp ? `← ${t('signIn')}` : `${t('signUp')} →`}
+                  </button>
+                </div>
+              </div>
+
+              {/* Left Column: Create Account Form (Revealed when blade slides right) */}
+              <form
+                onSubmit={(e) => { e.preventDefault(); setAuthStep('otp'); }}
+                className={`p-8 sm:p-10 space-y-4 flex flex-col justify-center transition-all duration-700 ${
+                  isSignUp ? 'bg-yellow-100/90 opacity-100' : 'hidden md:flex md:opacity-0 md:pointer-events-none'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-extrabold text-[#0C4137]">{t('signUp')}</h3>
+                  <button type="button" onClick={() => setIsSignUp(false)} className="md:hidden text-xs font-extrabold text-[#059669] underline">
+                    {t('signIn')}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={user.name}
+                  onChange={(e) => setUser({ ...user, name: e.target.value })}
+                  placeholder="Full Legal Name"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-yellow-500/40 text-sm"
+                />
+                <select
+                  value={user.profession}
+                  onChange={(e) => setUser({ ...user, profession: e.target.value, bonusDays: 4, maxDays: 13 })}
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-yellow-500/40 text-sm"
+                >
+                  <option value="Lawyer">⚖️ Lawyer (+4 Bonus Borrow Days)</option>
+                  <option value="Doctor / Nurse">🩺 Doctor / Nurse (+4 Bonus Borrow Days)</option>
+                  <option value="Teacher / Researcher">🎓 Teacher / Researcher (+4 Bonus Borrow Days)</option>
+                  <option value="Software Developer">💻 Software Developer (+4 Bonus Borrow Days)</option>
+                </select>
+                <input
+                  type="email"
+                  required
+                  value={user.email}
+                  onChange={(e) => setUser({ ...user, email: e.target.value })}
+                  placeholder="Email Address"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-yellow-500/40 text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  defaultValue="••••••••••"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-yellow-500/40 text-sm"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-full bg-yellow-400 hover:bg-yellow-300 text-[#0C4137] font-extrabold text-sm shadow-lg transition"
+                >
+                  {t('signUp')} →
+                </button>
+              </form>
+
+              {/* Right Column: Sign In Form (Visible when blade is on the left) */}
+              <form
+                onSubmit={(e) => { e.preventDefault(); setAuthStep('otp'); }}
+                className={`p-8 sm:p-10 space-y-4 flex flex-col justify-center transition-all duration-700 ${
+                  !isSignUp ? 'bg-[#E6FBF6] opacity-100' : 'hidden md:flex md:opacity-0 md:pointer-events-none'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-extrabold text-[#0C4137]">{t('signIn')}</h3>
+                  <button type="button" onClick={() => setIsSignUp(true)} className="md:hidden text-xs font-extrabold text-amber-600 underline">
+                    {t('signUp')}
+                  </button>
+                </div>
+                <input
+                  type="email"
+                  required
+                  value={user.email}
+                  onChange={(e) => setUser({ ...user, email: e.target.value })}
+                  placeholder="Email Address"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-[#0C4137]/20 text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  defaultValue="••••••••••"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-[#0C4137]/20 text-sm"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-full bg-[#0C4137] hover:bg-[#06D6A0] hover:text-[#0C4137] text-white font-extrabold text-sm shadow-lg transition"
+                >
+                  {t('signIn')} →
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="max-w-md mx-auto p-8 rounded-3xl bg-[#0C4137] border border-[#06D6A0]/40 text-center space-y-5">
+              <h2 className="text-2xl font-extrabold text-white">Enter 4-Digit Access Code</h2>
+              <div className="flex justify-center gap-3">
+                {[0, 1, 2, 3].map((i) => (
+                  <input
+                    key={i}
+                    maxLength={1}
+                    value={otp[i]}
+                    onChange={(e) => { const n = [...otp]; n[i] = e.target.value; setOtp(n); }}
+                    className="w-12 h-14 text-center text-xl font-extrabold rounded-xl bg-[#071f1a] border border-[#06D6A0] text-white"
+                  />
+                ))}
+              </div>
+              <button
+                onClick={() => { setCardHolder(user.name.toUpperCase()); setScreen('policy'); }}
+                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#06D6A0] to-yellow-400 text-[#0C4137] font-extrabold text-sm"
+              >
+                Verify & Continue →
+              </button>
+              <button type="button" onClick={() => setOtp(['2', '0', '2', '6'])} className="text-xs text-yellow-300 underline font-bold">
+                Auto-Fill Demo Code (2026)
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================================================
+  // SCREEN 3: POLICY, LEGAL & PRIVACY AGREEMENT GATE
+  // ==========================================================================
+  if (screen === 'policy') {
+    return (
+      <div className="min-h-screen bg-[#071f1a] text-[#E6FBF6] flex flex-col justify-between">
+        <TopNavBar />
+        <div className="px-6 sm:px-10 py-10">
+          <div className="max-w-2xl w-full mx-auto my-auto p-6 sm:p-8 rounded-3xl bg-[#0C4137] border border-[#06D6A0]/40 space-y-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <WaliaLogo size="sm" />
+              <div>
+                <span className="text-xs text-yellow-300 font-bold uppercase">Welcome, {user.name}</span>
+                <h2 className="text-2xl font-extrabold text-white">Library Rules, Legal Policy & Privacy</h2>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-sm leading-relaxed">
+              <div className="p-4 rounded-2xl bg-[#071f1a] border border-yellow-400/40">
+                <p className="font-bold text-yellow-300 flex items-center gap-2"><Scale className="w-4 h-4" /> On-Time Return & Legal Case Examination</p>
+                <p className="mt-1 opacity-90 max-w-[65ch]">
+                  If you do not return a borrowed book by the due date, <strong>the library’s legal system will formally examine your case, which may result in an account ban</strong>.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#071f1a] border border-[#06D6A0]/30">
+                <p className="font-bold text-[#06D6A0] flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Privacy & National ID Security</p>
+                <p className="mt-1 opacity-90 max-w-[65ch]">
+                  Your uploaded National ID file, chair bookings, and private reading notes are encrypted and protected.
+                </p>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-3 p-4 rounded-2xl bg-[#071f1a]/60 border border-white/15 cursor-pointer text-sm font-semibold">
+              <input type="checkbox" checked={agreedPolicy} onChange={(e) => setAgreedPolicy(e.target.checked)} className="w-5 h-5 accent-[#06D6A0]" />
+              <span>I agree to follow all library rules, return deadlines, and privacy policies.</span>
+            </label>
+
+            <button
+              disabled={!agreedPolicy}
+              onClick={() => { setScreen('app'); notify(`Welcome, ${user.name}! 3,050+ books & 300+ chairs ready.`); }}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#06D6A0] to-yellow-400 text-[#0C4137] font-extrabold text-sm disabled:opacity-40"
+            >
+              Touch to Agree & Enter Library →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================================================
+  // SCREEN 4: MAIN DASHBOARD WORKSPACE
+  // ==========================================================================
+  const filteredBooks = books.filter((b) => {
+    const q = searchQuery.toLowerCase();
+    const matchText = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+    const matchCat = selectedCategory === 'All' || b.category === selectedCategory;
+    const matchBr = selectedBranch === 'ALL' || b.copies.some((c) => c.branchId === selectedBranch && c.status === 'available');
+    return matchText && matchCat && matchBr;
+  });
+
+  const PER_PAGE = 12;
+  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / PER_PAGE));
+  const pagedBooks = filteredBooks.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  const navItems = [
+    { id: 'home', label: t('home'), icon: Home },
+    { id: 'categories', label: t('categories'), icon: LayoutGrid },
+    { id: 'me', label: t('me'), icon: User },
+    { id: 'account', label: t('account'), icon: UserCheck },
+    { id: 'bookshelf', label: t('bookshelf'), icon: Heart },
+    { id: 'loans', label: t('loans'), icon: History },
+    { id: 'settings', label: t('settings'), icon: Settings }
+  ];
+
+  return (
+    <div
+      className="min-h-screen p-4 sm:p-8 lg:p-10 font-sans text-base leading-relaxed transition-colors"
+      style={isNight ? { backgroundColor: '#041410' } : { backgroundColor: '#EAB308' }}
+    >
+      {toast && (
+        <div className="fixed top-5 right-5 z-50 max-w-md bg-[#0C4137] text-[#E6FBF6] px-5 py-3.5 rounded-2xl shadow-2xl border border-[#06D6A0] text-sm">
+          {toast}
+        </div>
+      )}
+
+      <div className={`max-w-[1400px] mx-auto rounded-[32px] shadow-2xl overflow-hidden border ${isNight ? 'bg-[#071f1a] text-[#E6FBF6] border-[#06D6A0]/30' : 'bg-white text-[#0C4137] border-[#0C4137]/15'}`}>
+        <TopNavBar compact />
+        {/* Top Notification Bar */}
+        <div className="bg-[#0C4137] text-[#E6FBF6] px-6 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <button type="button" onClick={() => setShowNotifs(true)} className="flex items-center gap-2 text-left">
+            <span className="px-2.5 py-0.5 rounded-full bg-yellow-400 text-[#0C4137] font-extrabold">🔔 Live ({notifications.length})</span>
+            <span className="truncate">{notifications[0]?.title}: {notifications[0]?.msg}</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <select value={lang} onChange={(e) => setLang(e.target.value)} className="px-3 py-1 rounded-full bg-[#071f1a] border border-[#06D6A0]/40 text-yellow-300 font-extrabold">
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="bg-[#0C4137] text-white">🌐 {l.name}</option>
+              ))}
+            </select>
+            <button onClick={() => setShowNotifs(true)} className="px-3 py-1 rounded-full bg-[#06D6A0] text-[#0C4137] font-extrabold">Alerts</button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[84vh]">
+          {/* Sidebar */}
+          <aside className={`lg:col-span-2 p-5 border-r flex flex-col justify-between ${isNight ? 'bg-[#092922] border-[#06D6A0]/20' : 'bg-[#E6FBF6]/60 border-[#0C4137]/10'}`}>
+            <div className="space-y-6">
+              <div className="flex items-center gap-3">
+                <WaliaLogo size="sm" />
+                <div>
+                  <span className="font-extrabold text-sm block">{t('appTitle')}</span>
+                  <span className="text-[11px] text-[#059669] font-bold">3,050+ Books</span>
+                </div>
+              </div>
+              <nav className="space-y-1.5">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-semibold transition ${
+                        active ? 'bg-[#0C4137] text-[#E6FBF6]' : 'hover:bg-[#06D6A0]/15'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <button onClick={() => setScreen('landing')} className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-rose-500">
+              <LogOut className="w-4 h-4" /> {t('logout')}
+            </button>
+          </aside>
+
+          {/* Center Workspace */}
+          <main className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-6 overflow-y-auto">
+            {/* Search + Branch Filter + Interactive Pull-Cord Lamp */}
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full">
+                <input
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+                  placeholder={t('search')}
+                  className={`w-full pl-4 pr-10 py-3 rounded-full border text-sm ${isNight ? 'bg-[#0C4137] border-[#06D6A0]/35 text-white' : 'bg-[#E6FBF6]/80 border-[#06D6A0]/35'}`}
+                />
+                <Search className="w-4 h-4 text-[#06D6A0] absolute right-4 top-1/2 -translate-y-1/2" />
+              </div>
+
+              <select
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                className={`px-4 py-3 rounded-full border text-xs font-bold ${isNight ? 'bg-[#0C4137] border-[#06D6A0]/35 text-white' : 'bg-[#E6FBF6]/80 border-[#06D6A0]/35'}`}
+              >
+                <option value="ALL" className="text-[#0C4137]">📍 All 5 Libraries</option>
+                {BRANCHES.map((b) => (
+                  <option key={b.id} value={b.id} className="text-[#0C4137]">{b.name}</option>
+                ))}
+              </select>
+
+              <HangingLamp
+                isNight={isNight}
+                onToggle={() => {
+                  setIsNight(!isNight);
+                  notify(!isNight ? '🌙 Lamp Dimmed — Night Mode' : '💡 Lamp ON — Day Mode');
+                }}
+              />
+            </div>
+
+            {/* National ID Quick Banner */}
+            {!user.nationalIdFile && (
+              <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-400 text-[#0C4137] flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm font-bold">📎 Upload your National ID (Fayda) file once to borrow from 3,050+ books.</span>
+                <label className="px-4 py-2 rounded-xl bg-[#0C4137] text-white text-xs font-extrabold cursor-pointer">
+                  Upload ID File
+                  <input type="file" onChange={handleIdUpload} className="hidden" />
+                </label>
+              </div>
+            )}
+
+            {/* TAB 1: HOME */}
+            {activeTab === 'home' && (
+              <>
+                <div className="rounded-3xl bg-gradient-to-r from-[#0C4137] to-[#06D6A0] p-6 text-white space-y-3 shadow-lg">
+                  <span className="px-3 py-1 rounded-full bg-yellow-300 text-[#0C4137] text-xs font-extrabold uppercase">
+                    3,050+ Books • 300+ Chairs Available
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold">Welcome, {user.name}</h2>
+                  <p className="text-sm opacity-95 max-w-[65ch]">
+                    Reserve physical books in 1 click, or occupy a reading chair across our 5 connected libraries.
+                  </p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <button onClick={() => setActiveTab('categories')} className="px-5 py-2.5 rounded-full bg-yellow-300 text-[#0C4137] text-xs font-extrabold">
+                      Browse All 3,050+ Books →
+                    </button>
+                    <button onClick={() => setShowAi(true)} className="px-4 py-2.5 rounded-full bg-[#0C4137] text-white text-xs font-bold border border-white/25">
+                      ✨ Ask AI Assistant
+                    </button>
+                  </div>
+                </div>
+
+                {/* TWO MAIN-PAGE CHAIR BOOKING CARDS (RED CARD CHECKOUT) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Card A: Occupy Reading Chair (5 ETB) */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const br = BRANCHES.find((b) => b.id === chairBranch);
+                      setPaymentModal({
+                        type: 'red',
+                        title: 'Library Reading Chair Reservation',
+                        branch: br.name,
+                        when: `${chairDate} (${chairSlot})`,
+                        seat: `CHAIR-${Math.floor(10 + Math.random() * 85)}`,
+                        price: '5 ETB'
+                      });
+                    }}
+                    className={`p-5 rounded-3xl border-2 space-y-3 ${isNight ? 'bg-[#0C4137] border-rose-500/50' : 'bg-rose-50 border-rose-300'}`}
+                  >
+                    <div className="flex justify-between items-center text-xs font-extrabold">
+                      <span className="px-3 py-1 rounded-full bg-rose-600 text-white">🪑 5 ETB / Session</span>
+                      <span className="text-rose-600">300+ Chairs</span>
+                    </div>
+                    <h3 className="text-lg font-extrabold">{t('chairTitle')}</h3>
+                    <select value={chairBranch} onChange={(e) => setChairBranch(e.target.value)} className="w-full p-2.5 rounded-xl bg-white text-[#0C4137] text-xs font-bold border">
+                      {BRANCHES.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.chairs} chairs)</option>)}
+                    </select>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="date" value={chairDate} onChange={(e) => setChairDate(e.target.value)} className="p-2 rounded-xl bg-white text-[#0C4137] text-xs font-bold border" />
+                      <select value={chairSlot} onChange={(e) => setChairSlot(e.target.value)} className="p-2 rounded-xl bg-white text-[#0C4137] text-xs font-bold border">
+                        <option>09:00 AM – 1:00 PM</option>
+                        <option>01:30 PM – 5:30 PM</option>
+                        <option>06:00 PM – 9:30 PM</option>
+                      </select>
+                    </div>
+                    <button type="submit" className="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-700 to-red-600 text-white text-xs font-extrabold uppercase">
+                      Occupy Reading Chair — Pay 5 ETB →
+                    </button>
+                  </form>
+
+                  {/* Card B: Book Club Event Seat */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const br = BRANCHES.find((b) => b.id === clubBranch);
+                      setPaymentModal({
+                        type: 'red',
+                        title: `Book Club Event: ${br.club}`,
+                        branch: br.name,
+                        when: br.club,
+                        seat: `CLUB-S${Math.floor(1 + Math.random() * 35)}`,
+                        price: '50 ETB'
+                      });
+                    }}
+                    className={`p-5 rounded-3xl border-2 space-y-3 ${isNight ? 'bg-[#0C4137] border-rose-500/50' : 'bg-rose-50 border-rose-300'}`}
+                  >
+                    <div className="flex justify-between items-center text-xs font-extrabold">
+                      <span className="px-3 py-1 rounded-full bg-rose-600 text-white">🎟️ 50 ETB / Event</span>
+                      <button
+                        type="button"
+                        onClick={() => setClubBranch(BRANCHES[Math.floor(Math.random() * BRANCHES.length)].id)}
+                        className="text-rose-600 underline"
+                      >
+                        🎲 Random Library
+                      </button>
+                    </div>
+                    <h3 className="text-lg font-extrabold">{t('clubTitle')}</h3>
+                    <select value={clubBranch} onChange={(e) => setClubBranch(e.target.value)} className="w-full p-2.5 rounded-xl bg-white text-[#0C4137] text-xs font-bold border">
+                      {BRANCHES.map((b) => <option key={b.id} value={b.id}>{b.name} — {b.club}</option>)}
+                    </select>
+                    <p className="p-2.5 rounded-xl bg-white/90 text-[#0C4137] text-xs font-semibold">
+                      📅 {BRANCHES.find((b) => b.id === clubBranch)?.club}
+                    </p>
+                    <button type="submit" className="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-700 to-red-600 text-white text-xs font-extrabold uppercase">
+                      Occupy Book Club Chair — Pay 50 ETB →
+                    </button>
+                  </form>
+                </div>
+
+                {/* Popular Real-World Books */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-extrabold">{t('popular')} (3,050+ Total)</h3>
+                    <button onClick={() => setActiveTab('categories')} className="text-xs font-bold text-[#059669] underline">View All 3,050+ →</button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    {filteredBooks.slice(0, 8).map((book) => {
+                      const avail = book.copies.filter((c) => c.status === 'available').length;
+                      return (
+                        <div key={book.id} onClick={() => setSelectedBook(book)} className="group cursor-pointer flex flex-col">
+                          <BookCover book={book} availCount={avail} />
+                          <h4 className="mt-2 text-sm font-bold line-clamp-1">{bookTitle(book)}</h4>
+                          <p className="text-xs opacity-75">{book.author}</p>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); reserveBook(book); }}
+                            className="mt-2 py-2 rounded-xl bg-[#0C4137] hover:bg-[#06D6A0] hover:text-[#0C4137] text-[#E6FBF6] text-xs font-extrabold transition"
+                          >
+                            ⚡ {t('reserve')}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* TAB 2: FULL 3,050+ CATALOGUE */}
+            {activeTab === 'categories' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-2xl font-extrabold">Full Catalogue ({filteredBooks.length.toLocaleString()} Books)</h2>
+                  <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[#0C4137] text-[#06D6A0]">Page {page} / {totalPages}</span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {CATEGORIES.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => { setSelectedCategory(c); setPage(1); }}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${selectedCategory === c ? 'bg-[#0C4137] text-white' : 'bg-[#E6FBF6] text-[#0C4137]'}`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {pagedBooks.map((book) => (
+                    <div key={book.id} onClick={() => setSelectedBook(book)} className={`p-4 rounded-2xl border flex gap-4 cursor-pointer ${isNight ? 'bg-[#0C4137] border-[#06D6A0]/30' : 'bg-white'}`}>
+                      <div className="w-20 shrink-0"><BookCover book={book} availCount={2} compact /></div>
+                      <div className="flex-1 space-y-1">
+                        <h3 className="font-bold text-sm line-clamp-1">{bookTitle(book)}</h3>
+                        <p className="text-xs opacity-75">{book.author} • {book.year}</p>
+                        <p className="text-xs opacity-80 line-clamp-2">{book.desc}</p>
+                        <button onClick={(e) => { e.stopPropagation(); reserveBook(book); }} className="mt-1 px-3 py-1 rounded-full bg-[#06D6A0] text-[#0C4137] text-xs font-extrabold">
+                          ⚡ {t('reserve')}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between items-center pt-2 text-xs font-bold">
+                  <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-4 py-2 rounded-full bg-[#0C4137] text-white disabled:opacity-40">← Prev</button>
+                  <span>Showing {((page - 1) * PER_PAGE + 1).toLocaleString()}–{Math.min(page * PER_PAGE, filteredBooks.length).toLocaleString()} of {filteredBooks.length.toLocaleString()}</span>
+                  <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="px-4 py-2 rounded-full bg-[#0C4137] text-white disabled:opacity-40">Next →</button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: ME (PERSONAL DASHBOARD) */}
+            {activeTab === 'me' && (
+              <div className="space-y-4">
+                <div className="p-6 rounded-3xl bg-[#0C4137] text-white flex justify-between items-center">
+                  <div>
+                    <h2 className="text-2xl font-extrabold">{user.name}</h2>
+                    <p className="text-sm opacity-80">{user.profession} • Max Loan: {user.maxDays} Days</p>
+                  </div>
+                  <span className="px-4 py-1.5 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold">
+                    {user.isPremium ? '👑 Premium' : '⭐ Reliable Member'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="p-4 rounded-2xl bg-[#E6FBF6] text-[#0C4137]"><p className="text-2xl font-extrabold">{reservations.length}</p><p className="text-xs font-bold">Reservations</p></div>
+                  <div className="p-4 rounded-2xl bg-[#E6FBF6] text-[#0C4137]"><p className="text-2xl font-extrabold">{chairBookings.length}</p><p className="text-xs font-bold">Reserved Chairs</p></div>
+                  <div className="p-4 rounded-2xl bg-[#E6FBF6] text-[#0C4137]"><p className="text-2xl font-extrabold">{user.maxDays}d</p><p className="text-xs font-bold">Borrow Limit</p></div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: ACCOUNT & NATIONAL ID */}
+            {activeTab === 'account' && (
+              <div className="space-y-4">
+                <h2 className="text-2xl font-extrabold">Account Eligibility & National ID</h2>
+                <div className="p-5 rounded-2xl bg-[#E6FBF6] text-[#0C4137] space-y-3">
+                  <p className="font-extrabold">{user.nationalIdFile ? `✓ Connected ID: ${user.nationalIdFile}` : '⚠️ National ID Not Uploaded'}</p>
+                  <p className="text-sm max-w-[65ch]">Loan Day Ladder: New Member (3 days) → Reliable (6–9 days) → Career Bonus ({user.profession}: +{user.bonusDays} days) = <strong>{user.maxDays} days</strong>.</p>
+                  <label className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0C4137] text-white text-xs font-extrabold cursor-pointer">
+                    <Upload className="w-4 h-4" /> Upload National ID File
+                    <input type="file" onChange={handleIdUpload} className="hidden" />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: BOOKSHELF */}
+            {activeTab === 'bookshelf' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {books.slice(0, 6).map((b) => (
+                  <div key={b.id} className={`p-4 rounded-2xl border space-y-2 ${isNight ? 'bg-[#0C4137]' : 'bg-white'}`}>
+                    <div className="flex justify-between items-center">
+                      <h3 className="font-bold text-sm">{bookTitle(b)}</h3>
+                      <select value={shelf[b.id] || ''} onChange={(e) => setShelf({ ...shelf, [b.id]: e.target.value })} className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E6FBF6] text-[#0C4137]">
+                        <option value="">+ List</option>
+                        <option value="Favorites">❤️ Favorites</option>
+                        <option value="Reading">📖 Reading</option>
+                        <option value="Completed">✅ Completed</option>
+                      </select>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={notes[b.id] || ''}
+                      onChange={(e) => setNotes({ ...notes, [b.id]: e.target.value })}
+                      placeholder="Private notes..."
+                      className="w-full p-2 rounded-xl text-xs bg-white text-[#0C4137] border"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* TAB 6: LOANS & RESERVED CHAIRS */}
+            {activeTab === 'loans' && (
+              <div className="space-y-4">
+                <h2 className="text-2xl font-extrabold">{t('loans')}</h2>
+                {chairBookings.map((cb) => (
+                  <div key={cb.id} className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-400 text-[#0C4137] flex justify-between items-center">
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">{cb.seat} • Paid {cb.price}</span>
+                      <h4 className="font-bold mt-1">{cb.title}</h4>
+                      <p className="text-xs">{cb.branch} • {cb.when}</p>
+                    </div>
+                    <QrCode className="w-9 h-9 text-rose-700" />
+                  </div>
+                ))}
+                {reservations.map((r) => (
+                  <div key={r.id} className="p-4 rounded-2xl bg-[#E6FBF6] border border-[#06D6A0] text-[#0C4137] flex justify-between items-center">
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#0C4137] text-[#06D6A0] text-xs font-bold">{r.copyId}</span>
+                      <h4 className="font-bold mt-1">{r.title}</h4>
+                      <p className="text-xs text-[#059669] font-bold">Pickup: {r.branch} • {r.pickup}</p>
+                    </div>
+                    <QrCode className="w-9 h-9 text-[#0C4137]" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* TAB 7: SETTINGS */}
+            {activeTab === 'settings' && (
+              <div className="p-6 rounded-3xl bg-[#E6FBF6] text-[#0C4137] space-y-4">
+                <h2 className="text-xl font-extrabold">Website Theme Mode (Day / Night)</h2>
+                <div className="grid grid-cols-2 gap-4">
+                  <button onClick={() => setIsNight(false)} className={`p-4 rounded-2xl border-2 font-extrabold flex items-center gap-3 ${!isNight ? 'bg-white border-[#0C4137]' : 'opacity-70'}`}>
+                    ☀️ Day Version (Light)
+                  </button>
+                  <button onClick={() => setIsNight(true)} className={`p-4 rounded-2xl border-2 font-extrabold flex items-center gap-3 ${isNight ? 'bg-[#0C4137] text-white border-[#06D6A0]' : 'opacity-70'}`}>
+                    🌙 Night Version (Dark)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* DEDICATED SERVICE PAGE VIEW */}
+            {activeTab === 'service' && (
+              <div className="space-y-6">
+                <div className="rounded-3xl bg-gradient-to-r from-[#0C4137] to-[#06D6A0] p-6 sm:p-8 text-white space-y-2">
+                  <span className="px-3 py-1 rounded-full bg-yellow-300 text-[#0C4137] text-xs font-extrabold uppercase">Dedicated Service Page</span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold">The Ibex Lib Services</h2>
+                  <p className="text-sm opacity-95 max-w-[65ch]">
+                    Explore how our 5 connected libraries support physical book borrowing, quiet reading chairs, Book Club passes, and 8-language discovery.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-5 rounded-3xl bg-[#E6FBF6] text-[#0C4137] border border-[#06D6A0]/40 space-y-2">
+                    <h3 className="font-extrabold text-base">📚 Physical Book Reservations (3,050+ Titles)</h3>
+                    <p className="text-sm opacity-85">Reserve physical copies across 5 branches and collect them at the library desk with National ID verification.</p>
+                    <button type="button" onClick={() => setActiveTab('categories')} className="px-4 py-2 rounded-full bg-[#0C4137] text-white text-xs font-extrabold">
+                      Browse Catalogue →
+                    </button>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-rose-50 text-[#0C4137] border border-rose-300 space-y-2">
+                    <h3 className="font-extrabold text-base">🪑 Reading Chairs (5 ETB) & Book Clubs (50 ETB)</h3>
+                    <p className="text-sm opacity-85">Reserve quiet reading chairs across 320 seats or join weekend Book Club circles at any branch.</p>
+                    <button type="button" onClick={() => setActiveTab('home')} className="px-4 py-2 rounded-full bg-rose-700 text-white text-xs font-extrabold">
+                      Book Seat on Home →
+                    </button>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-amber-50 text-[#0C4137] border border-amber-300 space-y-2">
+                    <h3 className="font-extrabold text-base">🌐 8-Language Multilingual Access</h3>
+                    <p className="text-sm opacity-85">Navigate in English, አማርኛ, Afaan Oromoo, ትግርኛ, Qafaraf, ሰባት ቤት ጉራጊኛ, Wolayttatto, and Sidaamu Afoo.</p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#0C4137] text-white space-y-2">
+                    <h3 className="font-extrabold text-base text-yellow-300">👑 Premium & Career Privilege</h3>
+                    <p className="text-sm opacity-90">Eligible professions enjoy +4 bonus borrowing days, and Premium members unlock extended loan windows.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* DEDICATED ABOUT PAGE VIEW */}
+            {activeTab === 'about' && (
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#E6FBF6] text-[#0C4137] space-y-4">
+                <span className="px-3 py-1 rounded-full bg-[#0C4137] text-[#06D6A0] text-xs font-extrabold uppercase">About The Ibex Lib</span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold">5 Connected Physical Libraries</h2>
+                <p className="text-sm leading-relaxed max-w-[65ch]">
+                  The Ibex Lib connects physical libraries in Addis Ababa Central, Bole Medhanialem, Adama Gadaa, Hawassa Lakeside, and Bahir Dar Blue Nile with over 3,050+ books, 320 reading chairs, and support for 8 languages.
+                </p>
+              </div>
+            )}
+
+            {/* DEDICATED CONTACT PAGE VIEW */}
+            {activeTab === 'contact' && (
+              <div className="p-6 sm:p-8 rounded-3xl bg-[#0C4137] text-[#E6FBF6] space-y-4">
+                <span className="px-3 py-1 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold uppercase">Contact & Support</span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white">Reach The Ibex Lib</h2>
+                <p className="text-sm">📞 Customer Short Line: <strong className="text-yellow-300 text-base">1763</strong></p>
+                <p className="text-sm">✉️ Email Support: <strong>support@ibexlib.et</strong></p>
+                <p className="text-xs opacity-80">Available daily across our 5 connected library branches.</p>
+              </div>
+            )}
+
+            {/* Bottom Premium Banner */}
+            <div className="rounded-3xl bg-gradient-to-r from-[#0C4137] to-[#06D6A0] p-5 text-white flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Crown className="w-8 h-8 text-yellow-300" />
+                <div>
+                  <p className="text-xs uppercase font-extrabold text-yellow-300">Premium Membership</p>
+                  <h4 className="font-extrabold">Unlock Extended Loans & Priority Reservations</h4>
+                </div>
+              </div>
+              <button
+                onClick={() => setPaymentModal({ type: 'premium', title: 'Monthly Premium Membership', price: '250 ETB' })}
+                className="px-5 py-2.5 rounded-full bg-yellow-400 text-[#0C4137] text-xs font-extrabold uppercase"
+              >
+                Access Premium Payment →
+              </button>
+            </div>
+          </main>
+
+          {/* Right Sidebar */}
+          <aside className={`lg:col-span-3 p-5 border-t lg:border-t-0 lg:border-l space-y-5 ${isNight ? 'bg-[#092922] border-[#06D6A0]/20' : 'bg-[#E6FBF6]/50 border-[#0C4137]/10'}`}>
+            <div className="p-5 rounded-3xl bg-[#0C4137] text-white text-center space-y-3">
+              <p className="text-sm font-bold">Join 5,000+ Ibex Lib readers across 5 branches</p>
+              <button
+                onClick={() => setPaymentModal({ type: 'premium', title: 'Monthly Premium Membership', price: '250 ETB' })}
+                className="px-5 py-2 rounded-full bg-[#06D6A0] text-[#0C4137] text-xs font-extrabold"
+              >
+                Upgrade Now
+              </button>
+            </div>
+
+            <div className="p-4 rounded-2xl border border-rose-300 bg-rose-50 text-[#0C4137] space-y-2">
+              <h4 className="text-xs font-extrabold uppercase text-rose-700">🪑 My Reserved Chairs ({chairBookings.length})</h4>
+              {chairBookings.length === 0 ? (
+                <p className="text-xs opacity-75">No chair reserved yet. Book one for 5 ETB!</p>
+              ) : (
+                chairBookings.map((c) => (
+                  <div key={c.id} className="p-2 rounded-xl bg-white text-xs">
+                    <p className="font-extrabold text-rose-700">{c.seat} ({c.price})</p>
+                    <p className="font-bold truncate">{c.branch}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#0C4137] text-[#E6FBF6] text-xs space-y-1">
+              <p className="font-extrabold text-yellow-300">📞 Customer Service: 1763</p>
+              <p>✉️ support@ibexlib.et</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* ====================================================================
+          UNIFIED CARD CHECKOUT MODAL (RED FOR CHAIRS/CLUB, GREEN FOR PREMIUM)
+         ==================================================================== */}
+      {paymentModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`bg-white text-slate-900 rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border-2 space-y-5 ${paymentModal.type === 'red' ? 'border-rose-600' : 'border-[#06D6A0]'}`}>
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-xl font-extrabold">{paymentModal.title} — {paymentModal.price}</h3>
+              <button onClick={() => setPaymentModal(null)} className="p-2 rounded-full bg-slate-100"><X className="w-5 h-5" /></button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              {/* Live Interactive Card Preview */}
+              <div className={`h-44 rounded-2xl p-5 text-white flex flex-col justify-between shadow-xl bg-gradient-to-br ${paymentModal.type === 'red' ? 'from-rose-900 via-red-700 to-rose-600' : 'from-[#0C4137] to-[#06D6A0]'}`}>
+                <div className="flex justify-between text-xs font-extrabold">
+                  <span>{paymentModal.type === 'red' ? 'IBEX CHAIR PASS' : 'IBEX PREMIUM'}</span>
+                  <span>{paymentModal.price}</span>
+                </div>
+                <p className="font-mono text-lg tracking-widest font-bold">{cardNumber}</p>
+                <div className="flex justify-between text-xs">
+                  <span className="font-extrabold">{cardHolder}</span>
+                  <span className="font-mono">{cardExpiry}</span>
+                </div>
+              </div>
+
+              {/* Payment Inputs */}
+              <form onSubmit={completePayment} className="space-y-3">
+                <input value={cardHolder} onChange={(e) => setCardHolder(e.target.value.toUpperCase())} placeholder="CARDHOLDER NAME" className="w-full px-4 py-2.5 rounded-xl border text-sm font-bold" />
+                <input value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} placeholder="CARD / TELEBIRR NUMBER" className="w-full px-4 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input value={cardExpiry} onChange={(e) => setCardExpiry(e.target.value)} placeholder="MM/YY" className="px-4 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+                  <input value={cardCvc} onChange={(e) => setCardCvc(e.target.value)} placeholder="CVC" className="px-4 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+                </div>
+                <button
+                  type="submit"
+                  className={`w-full py-3.5 rounded-2xl text-white font-extrabold text-sm flex items-center justify-center gap-2 ${paymentModal.type === 'red' ? 'bg-gradient-to-r from-rose-700 to-red-600' : 'bg-gradient-to-r from-[#0C4137] to-[#06D6A0]'}`}
+                >
+                  <Lock className="w-4 h-4" /> Pay {paymentModal.price} →
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NATIONAL ID UPLOAD MODAL */}
+      {idModalBook && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+          <div className="bg-white text-[#0C4137] rounded-3xl max-w-md w-full p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-extrabold">National ID Required to Borrow</h3>
+              <button onClick={() => setIdModalBook(null)}><X className="w-5 h-5" /></button>
+            </div>
+            <label className="flex flex-col items-center gap-2 p-6 rounded-2xl border-2 border-dashed border-[#06D6A0] bg-[#E6FBF6] cursor-pointer">
+              <Upload className="w-7 h-7 text-[#059669]" />
+              <span className="text-sm font-extrabold">Click to Upload National ID File</span>
+              <input type="file" onChange={handleIdUpload} className="hidden" />
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* NOTIFICATIONS & AI DRAWERS */}
+      {showNotifs && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 flex justify-end">
+          <div className="bg-white text-[#0C4137] w-full max-w-md h-full p-5 space-y-3 overflow-y-auto">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="font-extrabold">Notifications</h3>
+              <button onClick={() => setShowNotifs(false)}><X className="w-5 h-5" /></button>
+            </div>
+            {notifications.map((n) => (
+              <div key={n.id} className="p-3.5 rounded-2xl bg-[#E6FBF6] text-sm">
+                <p className="font-extrabold">{n.title}</p>
+                <p className="text-xs mt-1">{n.msg}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showAi && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 flex justify-end">
+          <div className="bg-white text-[#0C4137] w-full max-w-md h-full flex flex-col p-5">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="font-extrabold">The Ibex Lib AI Assistant</h3>
+              <button onClick={() => setShowAi(false)}><X className="w-5 h-5" /></button>
+            </div>
+            <div className="flex-1 py-4 space-y-3 overflow-y-auto">
+              {aiChat.map((m, i) => (
+                <div key={i} className={`p-3 rounded-2xl text-sm ${m.role === 'user' ? 'bg-[#0C4137] text-white ml-8' : 'bg-[#E6FBF6] mr-8'}`}>
+                  {m.text}
+                </div>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!aiInput.trim()) return;
+                setAiChat((p) => [...p, { role: 'user', text: aiInput }, { role: 'ai', text: `✨ Exploring 3,050+ books across 5 libraries for "${aiInput}"!` }]);
+                setAiInput('');
+              }}
+              className="flex gap-2"
+            >
+              <input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder="Ask in 8 languages..." className="flex-1 px-4 py-2 rounded-full border text-sm" />
+              <button type="submit" className="p-2.5 rounded-full bg-[#0C4137] text-[#06D6A0]"><Send className="w-4 h-4" /></button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* BOOK DETAIL MODAL */}
+      {selectedBook && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white text-[#0C4137] rounded-3xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-xl font-extrabold">{bookTitle(selectedBook)}</h3>
+                <p className="text-xs text-slate-500">{selectedBook.author} • {selectedBook.publisher}</p>
+              </div>
+              <button onClick={() => setSelectedBook(null)}><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-sm">{selectedBook.desc}</p>
+            <button onClick={() => reserveBook(selectedBook)} className="w-full py-3 rounded-xl bg-[#0C4137] text-[#E6FBF6] font-extrabold text-sm">
+              ⚡ {t('reserve')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
